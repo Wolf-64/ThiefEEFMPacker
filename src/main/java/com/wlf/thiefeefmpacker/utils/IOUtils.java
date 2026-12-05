@@ -4,29 +4,58 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
 
 public class IOUtils {
-    public static void zipFiles(Path targetFile, Path... contents) throws IOException {
-        final FileOutputStream fos = new FileOutputStream(targetFile.getParent().toAbsolutePath().toString());
+    public static void zipDirectory(Path dir, Path targetPath) throws IOException {
+        FileOutputStream fos = new FileOutputStream(targetPath.toFile());
+        ZipOutputStream zipOut = new ZipOutputStream(fos);
+
+        zipFile(dir.toFile(), dir.getFileName().toString(), zipOut);
+        zipOut.close();
+        fos.close();
+    }
+
+    private static void zipFile(File fileToZip, String fileName, ZipOutputStream zipOut) throws IOException {
+        if (fileToZip.isHidden()) {
+            return;
+        }
+        if (fileToZip.isDirectory()) {
+            if (fileName.endsWith("/")) {
+                zipOut.putNextEntry(new ZipEntry(fileName));
+                zipOut.closeEntry();
+            } else {
+                zipOut.putNextEntry(new ZipEntry(fileName + "/"));
+                zipOut.closeEntry();
+            }
+            File[] children = fileToZip.listFiles();
+            for (File childFile : children) {
+                zipFile(childFile, fileName + "/" + childFile.getName(), zipOut);
+            }
+            return;
+        }
+        FileInputStream fis = new FileInputStream(fileToZip);
+        ZipEntry zipEntry = new ZipEntry(fileName);
+        zipOut.putNextEntry(zipEntry);
+        byte[] bytes = new byte[1024];
+        int length;
+        while ((length = fis.read(bytes)) >= 0) {
+            zipOut.write(bytes, 0, length);
+        }
+        fis.close();
+    }
+
+    public static void zipFiles(Path targetFile, List<Path> contents) throws IOException {
+        FileOutputStream fos = new FileOutputStream(targetFile.toFile());
         ZipOutputStream zipOut = new ZipOutputStream(fos);
 
         for (Path srcFile : contents) {
-            FileInputStream fis = new FileInputStream(srcFile.toFile());
-            ZipEntry zipEntry = new ZipEntry(srcFile.getFileName().toString());
-            zipOut.putNextEntry(zipEntry);
-
-            byte[] bytes = new byte[1024];
-            int length;
-            while((length = fis.read(bytes)) >= 0) {
-                zipOut.write(bytes, 0, length);
-            }
-            fis.close();
+            zipFile(srcFile.toFile(), srcFile.getFileName().toString(), zipOut);
         }
-
         zipOut.close();
         fos.close();
     }
@@ -63,8 +92,8 @@ public class IOUtils {
         zis.close();
     }
 
-    public static List<File> verifyFMZip(Path zipPath) {
-        boolean foundMis;
+    public static boolean verifyFMZip(Path zipPath) throws IOException {
+        AtomicBoolean foundMis = new AtomicBoolean(false);
         try (var fs = EncodingFileSystems.newFileSystem(zipPath)) {
             fs.getRootDirectories()
                     .forEach(root -> {
@@ -72,18 +101,16 @@ public class IOUtils {
                         try (Stream<Path> stream = Files.walk(root)) {
                             stream.forEach(wld -> {
                                 if (wld.toString().endsWith(".mis")) {
-                                    foundMis = true;
+                                    foundMis.set(true);
                                 }
                             });
                         } catch (IOException e) {
-                            //log.error("Error reading content file.", e);
+                            throw new RuntimeException(e);
                         }
                     });
-        } catch (IOException e) {
-            //log.error("Error reading content file.", e);
         }
 
-        return null;
+        return foundMis.get();
     }
 
     private static File newFile(File destinationDir, ZipEntry zipEntry) throws IOException {

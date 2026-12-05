@@ -1,5 +1,6 @@
 package com.wlf.thiefeefmpacker;
 
+import com.wlf.thiefeefmpacker.utils.FilebrowserUtils;
 import com.wlf.thiefeefmpacker.utils.IOUtils;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
@@ -9,7 +10,9 @@ import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.stage.FileChooser;
 import lombok.Getter;
+import org.apache.commons.io.FileUtils;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -54,6 +57,8 @@ public class MainController extends BaseController {
     private final List<File> directories = new ArrayList<>();
     private final Map<Path, TreeItem<FileModel>> fileNodes = new HashMap<>();
 
+    private Path workingDir;
+
     @FXML
     private void initialize() {
         tfTitle.textProperty().bindBidirectional(getCurrentFM().titleProperty());
@@ -62,13 +67,34 @@ public class MainController extends BaseController {
         getCurrentFM().descriptionProperty().addListener((obs, oldV, newV) ->
                 taDescription.setText(newV.get("en")));
         lvStrings.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            readFileAndDisplayContents(newValue.getFile().toPath());
+            if (newValue != null) {
+                readFileAndDisplayContents(newValue.getFile().toPath());
+            }
         });
+    }
+
+    private void clearAll() {
+        tvOtherFiles.setRoot(null);
+        missionFiles.clear();
+        stringFiles.clear();
+        fileNodes.clear();
+        currentFM.get().clear();
+        taFileContent.clear();
+
+        try {
+            FileUtils.deleteDirectory(new File("tmp"));
+        } catch (IOException e) {
+            App.showErrorMessage(e);
+        }
     }
 
     @FXML
     private void onLoadZip() {
-        browseForFile(tfInput);
+        FilebrowserUtils.browseForFile(System.getProperty("user.home"), (file) -> {
+            if (file != null) {
+                tfInput.setText(file.getAbsolutePath());
+            }
+        }, new FileChooser.ExtensionFilter("ZIP archives", "*.zip"));
         onInputConfirmed();
     }
 
@@ -83,29 +109,28 @@ public class MainController extends BaseController {
         clearAll();
 
         Path inputPath = Path.of(tfInput.getText());
+        tfOutput.setText(inputPath.toString().replace(".zip", "") + ".kpf");
         if (inputPath.toString().toLowerCase().endsWith(".zip")) {
             try {
-                Path newInputPath = Path.of(new File("tmp").getAbsolutePath(), inputPath.getFileName().toString().replace(".zip", ""));
-                IOUtils.unzipFile(inputPath, newInputPath);
-                inputPath = newInputPath;
+                if (IOUtils.verifyFMZip(inputPath)) {
+                    workingDir = Path.of(new File("tmp").getAbsolutePath(), inputPath.getFileName().toString().replace(".zip", ""));
+                    IOUtils.unzipFile(inputPath, workingDir);
+                    inputPath = workingDir;
+                } else {
+                    App.showErrorMessage(new IOException("Archive does not contain valid mission files."));
+                    tfInput.clear();
+                }
             } catch (IOException e) {
                 App.showErrorMessage(e);
             }
+        } else {
+            workingDir = inputPath;
         }
 
         buildFileTree(inputPath);
         readMetaData(inputPath);
-        listMissionFiles();
         listStringFiles();
-    }
-
-    private void clearAll() {
-        tvOtherFiles.setRoot(null);
-        missionFiles.clear();
-        stringFiles.clear();
-        fileNodes.clear();
-        currentFM.get().clear();
-        taFileContent.clear();
+        listMissionFiles();
     }
 
     @FXML
@@ -115,16 +140,17 @@ public class MainController extends BaseController {
 
     @FXML
     private void onPack() {
-        Path outputDir = Path.of(tfOutput.getText());
-        if (!Files.exists(outputDir)) {
-            try {
-                Files.createDirectory(outputDir);
-                Path metaJson = Path.of(outputDir.toString(), CampaignInfo.FILENAME);
-                currentFM.get().writeFile(metaJson);
-            } catch (IOException e) {
-                App.showErrorMessage(e);
-            }
+        if (!tfOutput.getText().endsWith(".kpf")) {
+            App.showErrorMessage(new Exception("Target file name must end with '.kpf'"));
+        }
 
+        Path outputDir = Path.of(tfOutput.getText());
+        Path metaJson = Path.of(workingDir.toString(), CampaignInfo.FILENAME);
+        try {
+            currentFM.get().writeFile(metaJson);
+            IOUtils.zipFiles(outputDir, Arrays.stream(workingDir.toFile().listFiles()).map(File::toPath).toList());
+        } catch (IOException e) {
+            App.showErrorMessage(e);
         }
     }
 
@@ -246,7 +272,65 @@ public class MainController extends BaseController {
         var stringsDir = fileNodes.keySet().stream()
                 .filter(path -> path.getFileName().toString().equalsIgnoreCase("strings"))
                 .findFirst().orElse(null);
-        if (stringsDir != null) {
+        if (stringsDir == null) {
+            // we got no string files, add the minimum
+            try {
+                Files.createDirectory(Path.of(workingDir.toString(), "strings"));
+            } catch (IOException e) {
+                App.showErrorMessage(e);
+            }
+            Path missflag = Path.of(workingDir.toString(), "strings", "missflag.str");
+            Path titles = Path.of(workingDir.toString(), "strings", "titles.str");
+
+            List<String> missflagLines = new ArrayList<>();
+            List<String> titlesLines = new ArrayList<>();
+            String missPrefix = "miss_";
+            String titlePrefix = "title_";
+            for (int i = 1; i < 20; i++) {
+                missflagLines.add(missPrefix + i + ": \"skip\"");
+                titlesLines.add(titlePrefix + i + ": \"none\"");
+            }
+
+            File[] missions = workingDir.toFile().listFiles(pathname -> pathname.getName().toLowerCase().endsWith(".mis"));
+            if (missions != null) {
+                int index = 20;
+                for(int i = 0; i < missions.length; i++) {
+                    try {
+                        var missionFile = missions[i];
+                        Files.move(missionFile.toPath(), Path.of(missionFile.getParent(), "miss" + index + ".mis"));
+                        if (missions.length == 1) {
+                            titlesLines.add(titlePrefix + index + ": \"" + currentFM.get().getTitle() + "\"");
+                        } else {
+                            titlesLines.add(titlePrefix + index + ": \"" + currentFM.get().getTitle() + " (" + i + ")\"");
+                        }
+                        if (i == missions.length -1) {
+                            missflagLines.add(missPrefix + index + ": \"no_briefing, no_loadout, end\"");
+                        } else {
+                            missflagLines.add(missPrefix + index + ": \"no_briefing, no_loadout\"");
+                        }
+                    } catch (IOException e) {
+                        App.showErrorMessage(e);
+                    }
+                    index++;
+                }
+            }
+
+            try {
+                Files.writeString(missflag, String.join(System.lineSeparator(), missflagLines));
+                Files.writeString(titles, String.join(System.lineSeparator(), titlesLines));
+
+                // clear already listed files and do it over
+                fileNodes.clear();
+                missionFiles.clear();
+                stringFiles.clear();
+                buildFileTree(workingDir);
+
+                stringFiles.add(new FileModel(missflag.toFile()));
+                stringFiles.add(new FileModel(titles.toFile()));
+            } catch (IOException e) {
+                App.showErrorMessage(e);
+            }
+        } else {
             File[] foundStringFiles = stringsDir.toFile().listFiles(pathname -> pathname.getName().toLowerCase().endsWith(".str"));
             if (foundStringFiles != null) {
                 Arrays.stream(foundStringFiles)

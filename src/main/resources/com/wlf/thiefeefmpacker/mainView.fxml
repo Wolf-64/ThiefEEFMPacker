@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import com.dlsc.gemsfx.PhotoView?>
 <?import com.dlsc.gemsfx.ResizableTextArea?>
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
@@ -10,7 +11,6 @@
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TreeView?>
-<?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
@@ -36,7 +36,7 @@
                               </Label>
                            </top>
                            <center>
-                              <TextField fx:id="tfInput" onAction="#onInputConfirmed" BorderPane.alignment="CENTER">
+                              <TextField fx:id="tfInput" onAction="#onInputConfirmed" onDragDropped="#onTextFieldDrop" onDragOver="#onDirectoryDragOver" BorderPane.alignment="CENTER">
                                  <BorderPane.margin>
                                     <Insets right="8.0" />
                                  </BorderPane.margin>
@@ -128,8 +128,8 @@
                                  </rowConstraints>
                                  <children>
                                     <Label text="Campaign Image:" />
-                                    <ImageView fx:id="ivCampaignImage" fitHeight="231.0" fitWidth="352.0" pickOnBounds="true" preserveRatio="true" GridPane.columnSpan="2" GridPane.rowIndex="1" />
                                     <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
+                                    <PhotoView clipShape="RECTANGLE" createCroppedImage="false" maxZoom="1.0" GridPane.columnSpan="2" GridPane.rowIndex="1" />
                                  </children>
                               </GridPane>
                               <GridPane GridPane.rowIndex="1">
@@ -163,7 +163,7 @@
                               </Label>
                            </top>
                            <center>
-                              <TextField fx:id="tfOutput" BorderPane.alignment="CENTER">
+                              <TextField fx:id="tfOutput" onDragDropped="#onTextFieldDrop" onDragOver="#onDirectoryDragOver" BorderPane.alignment="CENTER">
                                  <BorderPane.margin>
                                     <Insets right="8.0" />
                                  </BorderPane.margin>
@@ -233,7 +233,7 @@
       </TabPane>
    </center>
    <bottom>
-      <Button mnemonicParsing="false" text="Pack" BorderPane.alignment="CENTER_RIGHT">
+      <Button mnemonicParsing="false" onAction="#onPack" text="Pack" BorderPane.alignment="CENTER_RIGHT">
          <BorderPane.margin>
             <Insets bottom="8.0" left="8.0" right="8.0" />
          </BorderPane.margin>
