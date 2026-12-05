@@ -30,7 +30,7 @@ jobs:
         id: find
         shell: bash
         run: |
-          echo "APP_IMAGE=$(find . -type f -name 'SeriousContentManager.zip' | head -n 1)" >> $GITHUB_ENV
+          echo "APP_IMAGE=$(find . -type f -name 'ThiefEEFMPacker.zip' | head -n 1)" >> $GITHUB_ENV
 
       - name: Create Release
         uses: softprops/action-gh-release@v2
