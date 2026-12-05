@@ -8,6 +8,10 @@
     <artifactId>ThiefEEFMPacker</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>ThiefEEFMPacker</name>
+    <inceptionYear>2026</inceptionYear>
+    <scm>
+        <developerConnection>scm:git:git@github.com:Wolf-64/ThiefEEFMPacker.git</developerConnection>
+    </scm>
 
     <properties>
         <app.name>Thief Remaster FM Packer</app.name>
