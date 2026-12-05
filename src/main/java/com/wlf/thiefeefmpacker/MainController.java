@@ -80,11 +80,7 @@ public class MainController extends BaseController {
 
     @FXML
     private void onInputConfirmed() {
-        tvOtherFiles.setRoot(null);
-        missionFiles.clear();
-        stringFiles.clear();
-        fileNodes.clear();
-        currentFM.get().clear();
+        clearAll();
 
         Path inputPath = Path.of(tfInput.getText());
         if (inputPath.toString().toLowerCase().endsWith(".zip")) {
@@ -101,6 +97,15 @@ public class MainController extends BaseController {
         readMetaData(inputPath);
         listMissionFiles();
         listStringFiles();
+    }
+
+    private void clearAll() {
+        tvOtherFiles.setRoot(null);
+        missionFiles.clear();
+        stringFiles.clear();
+        fileNodes.clear();
+        currentFM.get().clear();
+        taFileContent.clear();
     }
 
     @FXML
@@ -154,28 +159,30 @@ public class MainController extends BaseController {
         }
 
         // classic FMs usually come with a readme txt with some information about it
-        var foundTextFile = fileNodes.keySet().stream()
+        var foundTextFiles = fileNodes.keySet().stream()
                 .filter(path -> path.getFileName().toString().toLowerCase().endsWith(".txt"))
-                .findFirst().orElse(null);
-        if (foundTextFile != null) {
+                .toList();
+        Map<String, String> keyValues = new HashMap<>();
+        for (Path file : foundTextFiles) {
             try {
-                var keyValues = parseReadme(foundTextFile);
-                if (keyValues.containsKey("author")) {
-                    currentFM.get().setAuthor(keyValues.get("author"));
-                }
-                if (keyValues.containsKey("title")) {
-                    currentFM.get().setTitle(keyValues.get("title"));
-                } else if (keyValues.containsKey("mission title")) {
-                    currentFM.get().setTitle(keyValues.get("mission title"));
-                }
-                if (keyValues.containsKey("description")) {
-                    currentFM.get().getDescription().put("en", keyValues.get("description"));
-                } else if (keyValues.containsKey("briefing")) {
-                    currentFM.get().getDescription().put("en", keyValues.get("briefing"));
-                }
+                keyValues.putAll(parseReadme(file));
             } catch (IOException e) {
                 App.showErrorMessage(e);
             }
+        }
+
+        if (keyValues.containsKey("author")) {
+            currentFM.get().setAuthor(keyValues.get("author"));
+        }
+        if (keyValues.containsKey("title")) {
+            currentFM.get().setTitle(keyValues.get("title"));
+        } else if (keyValues.containsKey("mission title")) {
+            currentFM.get().setTitle(keyValues.get("mission title"));
+        }
+        if (keyValues.containsKey("description")) {
+            currentFM.get().getDescription().put("en", keyValues.get("description"));
+        } else if (keyValues.containsKey("briefing")) {
+            currentFM.get().getDescription().put("en", keyValues.get("briefing"));
         }
 
         Path campaignImagePath = Path.of(inputPath.toString(), CampaignInfo.IMAGE_FILENAME);

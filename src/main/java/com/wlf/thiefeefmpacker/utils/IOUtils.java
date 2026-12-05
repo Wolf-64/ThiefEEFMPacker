@@ -63,16 +63,16 @@ public class IOUtils {
         zis.close();
     }
 
-    public static List<File> readZip(Path zipPath) {
-        List<File> files;
+    public static List<File> verifyFMZip(Path zipPath) {
+        boolean foundMis;
         try (var fs = EncodingFileSystems.newFileSystem(zipPath)) {
             fs.getRootDirectories()
                     .forEach(root -> {
 
                         try (Stream<Path> stream = Files.walk(root)) {
                             stream.forEach(wld -> {
-                                if (wld.toString().endsWith(".vis")) {
-                                    //wlds.add(Path.of(wld.toString().replace(".vis", ".wld")));
+                                if (wld.toString().endsWith(".mis")) {
+                                    foundMis = true;
                                 }
                             });
                         } catch (IOException e) {
