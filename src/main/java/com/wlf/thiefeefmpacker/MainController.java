@@ -1,5 +1,6 @@
 package com.wlf.thiefeefmpacker;
 
+import com.wlf.thiefeefmpacker.utils.IOUtils;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
@@ -14,9 +15,14 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.MalformedInputException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Stream;
 
 public class MainController extends BaseController {
@@ -78,8 +84,19 @@ public class MainController extends BaseController {
         missionFiles.clear();
         stringFiles.clear();
         fileNodes.clear();
+        currentFM.get().clear();
 
         Path inputPath = Path.of(tfInput.getText());
+        if (inputPath.toString().toLowerCase().endsWith(".zip")) {
+            try {
+                Path newInputPath = Path.of(new File("tmp").getAbsolutePath(), inputPath.getFileName().toString().replace(".zip", ""));
+                IOUtils.unzipFile(inputPath, newInputPath);
+                inputPath = newInputPath;
+            } catch (IOException e) {
+                App.showErrorMessage(e);
+            }
+        }
+
         buildFileTree(inputPath);
         readMetaData(inputPath);
         listMissionFiles();
@@ -125,6 +142,7 @@ public class MainController extends BaseController {
     }
 
     private void readMetaData(Path inputPath) {
+        // if a campaigninfo exists, we use it
         Path campaignInfoPath = Path.of(inputPath.toString(), CampaignInfo.FILENAME);
         if (fileNodes.containsKey(campaignInfoPath)) {
             try {
@@ -134,6 +152,32 @@ public class MainController extends BaseController {
                 App.showErrorMessage(e);
             }
         }
+
+        // classic FMs usually come with a readme txt with some information about it
+        var foundTextFile = fileNodes.keySet().stream()
+                .filter(path -> path.getFileName().toString().toLowerCase().endsWith(".txt"))
+                .findFirst().orElse(null);
+        if (foundTextFile != null) {
+            try {
+                var keyValues = parseReadme(foundTextFile);
+                if (keyValues.containsKey("author")) {
+                    currentFM.get().setAuthor(keyValues.get("author"));
+                }
+                if (keyValues.containsKey("title")) {
+                    currentFM.get().setTitle(keyValues.get("title"));
+                } else if (keyValues.containsKey("mission title")) {
+                    currentFM.get().setTitle(keyValues.get("mission title"));
+                }
+                if (keyValues.containsKey("description")) {
+                    currentFM.get().getDescription().put("en", keyValues.get("description"));
+                } else if (keyValues.containsKey("briefing")) {
+                    currentFM.get().getDescription().put("en", keyValues.get("briefing"));
+                }
+            } catch (IOException e) {
+                App.showErrorMessage(e);
+            }
+        }
+
         Path campaignImagePath = Path.of(inputPath.toString(), CampaignInfo.IMAGE_FILENAME);
         if (fileNodes.containsKey(campaignImagePath)) {
             try {
@@ -146,6 +190,42 @@ public class MainController extends BaseController {
             }
         }
     }
+
+    private static final Pattern KEY_LINE = Pattern.compile(
+            "^[\\t ]{0,24}([A-Za-z][A-Za-z0-9 .'&/\\-]{0,30}?)\\s*:\\s*(.*)$");
+
+    private Map<String, String> parseReadme(Path path) throws IOException {
+        Map<String, String> result = new LinkedHashMap<>();
+        String currentKey = null;
+        StringBuilder value = new StringBuilder();
+
+        List<String> text = null;
+        try {
+            text = Files.readAllLines(path, StandardCharsets.UTF_8);
+        } catch (MalformedInputException e) {
+            text = Files.readAllLines(path, Charset.forName("windows-1252"));
+        }
+
+        for (String line : text) {
+            Matcher m = KEY_LINE.matcher(line);
+            if (m.matches()) {
+                // save previous entry, start a new one
+                if (currentKey != null) {
+                    result.put(currentKey.toLowerCase(), value.toString().trim());
+                }
+                currentKey = m.group(1).toLowerCase(); // "mission title" normalized? trim inner space if needed
+                value = new StringBuilder(m.group(2));
+            } else if (currentKey != null) {
+                // continuation line -> belongs to the current value
+                value.append(' ').append(line.trim());
+            }
+        }
+        if (currentKey != null) {
+            result.put(currentKey, value.toString().trim());
+        }
+        return result;
+    }
+
     private void listMissionFiles() {
         var foundMissionFiles = fileNodes.keySet().stream()
                 .filter(path -> path.getFileName().toString().toLowerCase().endsWith(".mis"))

@@ -51,6 +51,15 @@ public class CampaignInfo {
         this.getRequirements().addAll(info.getRequirements());
     }
 
+    public void clear() {
+        this.title.set("");
+        this.version.set("");
+        this.author.set("");
+        this.modHD.set("");
+        this.getDescription().clear();
+        this.getRequirements().clear();
+    }
+
     // ------- FX Boilerplate --------
 
     public String getTitle() {
