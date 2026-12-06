@@ -1,6 +1,5 @@
 package com.wlf.thiefeefmpacker;
 
-import com.wlf.thiefeefmpacker.utils.Utils;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;

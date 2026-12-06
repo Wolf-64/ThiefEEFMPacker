@@ -29,7 +29,11 @@ module com.wlf.thiefeefmpacker {
     requires org.apache.commons.exec;
     requires org.apache.commons.io;
     requires jdk.zipfs;
+    requires org.kordamp.ikonli.materialdesign;
+
+    exports com.wlf.thiefeefmpacker.controls;
 
     opens com.wlf.thiefeefmpacker to com.fasterxml.jackson.databind, javafx.fxml, javafx.graphics;
     opens com.wlf.thiefeefmpacker.utils to com.fasterxml.jackson.databind, javafx.fxml, javafx.graphics;
+    opens com.wlf.thiefeefmpacker.controls to javafx.base, javafx.fxml, javafx.graphics;
 }
