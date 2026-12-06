@@ -1,5 +1,6 @@
 package com.wlf.thiefeefmpacker;
 
+import com.wlf.thiefeefmpacker.controls.ScalingPhotoView;
 import com.wlf.thiefeefmpacker.utils.FilebrowserUtils;
 import com.wlf.thiefeefmpacker.utils.IOUtils;
 import javafx.beans.property.ObjectProperty;
@@ -9,7 +10,6 @@ import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
-import javafx.scene.image.ImageView;
 import javafx.stage.FileChooser;
 import lombok.Getter;
 import org.apache.commons.io.FileUtils;
@@ -23,6 +23,7 @@ import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -42,7 +43,7 @@ public class MainController extends BaseController {
     @FXML
     private TreeView<FileModel> tvOtherFiles;
     @FXML
-    private ImageView ivCampaignImage;
+    private ScalingPhotoView pvCampaignImage;
 
     private final ObjectProperty<CampaignInfo> currentFM = new SimpleObjectProperty<>(new CampaignInfo());
 
@@ -71,6 +72,16 @@ public class MainController extends BaseController {
                 readFileAndDisplayContents(newValue.getFile().toPath());
             }
         });
+        pvCampaignImage.photoProperty().addListener(((observable, oldValue, newValue) -> {
+            if (newValue != null) {
+                campaignImage = newValue;
+                try {
+                    Files.copy(pvCampaignImage.getPhotoFile().toPath(), Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME), StandardCopyOption.REPLACE_EXISTING);
+                } catch (IOException e) {
+                    App.showErrorMessage(e);
+                }
+            }
+        }));
     }
 
     private void clearAll() {
@@ -216,7 +227,7 @@ public class MainController extends BaseController {
             try {
                 try (InputStream imageStream = new FileInputStream(campaignImagePath.toString())) {
                     campaignImage = new Image(imageStream);
-                    ivCampaignImage.setImage(campaignImage);
+                    pvCampaignImage.setPhoto(campaignImage);
                 }
             } catch (IOException e) {
                 App.showErrorMessage(e);

@@ -20,7 +20,7 @@ import java.util.Map;
 public class CampaignInfo {
     private final static ObjectMapper MAPPER = new ObjectMapper();
     public final static String FILENAME = "campaigninfo.json";
-    public final static String IMAGE_FILENAME = "campaignimage.json";
+    public final static String IMAGE_FILENAME = "campaignimage.png";
 
     private final StringProperty title = new SimpleStringProperty();
     private final StringProperty version = new SimpleStringProperty();

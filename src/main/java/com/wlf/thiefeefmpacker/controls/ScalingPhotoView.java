@@ -15,6 +15,7 @@ import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.FileChooser;
+import lombok.Getter;
 import org.kordamp.ikonli.javafx.FontIcon;
 import org.kordamp.ikonli.materialdesign.MaterialDesign;
 
@@ -35,6 +36,8 @@ public class ScalingPhotoView extends Control {
     private static final String[] SUPPORTED_EXTENSIONS = {".bmp", ".png", ".gif", ".jpg", ".jpeg"};
 
     private FileChooser fileChooser;
+    @Getter
+    private File photoFile;
 
     /**
      * Constructs a new photo view.
@@ -75,7 +78,9 @@ public class ScalingPhotoView extends Control {
             File file = fileChooser.showOpenDialog(getScene().getWindow());
             if (file != null) {
                 try (FileInputStream stream = new FileInputStream(file)) {
-                    return new Image(stream);
+                    Image photo = new Image(stream);
+                    photoFile = file;
+                    return photo;
                 } catch (IOException e) {
                     LOG.log(Level.SEVERE, "error when trying to load selected image file", e);
                 }
