@@ -14,6 +14,8 @@ import javafx.stage.FileChooser;
 import lombok.Getter;
 import org.apache.commons.io.FileUtils;
 
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
@@ -23,7 +25,6 @@ import java.nio.charset.MalformedInputException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -76,7 +77,9 @@ public class MainController extends BaseController {
             if (newValue != null) {
                 campaignImage = newValue;
                 try {
-                    Files.copy(pvCampaignImage.getPhotoFile().toPath(), Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME), StandardCopyOption.REPLACE_EXISTING);
+                    BufferedImage bufferedImage = ImageIO.read(pvCampaignImage.getPhotoFile());
+                    ImageIO.write(bufferedImage, "png", Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME).toFile());
+                    //Files.copy(pvCampaignImage.getPhotoFile().toPath(), Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME), StandardCopyOption.REPLACE_EXISTING);
                 } catch (IOException e) {
                     App.showErrorMessage(e);
                 }

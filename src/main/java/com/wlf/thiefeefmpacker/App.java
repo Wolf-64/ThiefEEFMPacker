@@ -1,5 +1,6 @@
 package com.wlf.thiefeefmpacker;
 
+import com.wlf.thiefeefmpacker.utils.Utils;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
@@ -17,7 +18,7 @@ import java.io.IOException;
 public class App extends Application {
     private static Stage MAINSTAGE;
     private static Scene MAINSCENE;
-    public static Image APP_ICON = null;//Utils.getImageResource("programicon.png");
+    public static Image APP_ICON = Utils.getImageResource("icon.png");
 
     @Override
     public void start(Stage stage) throws IOException {
@@ -25,6 +26,7 @@ public class App extends Application {
         Scene scene = new Scene(fxmlLoader.load(), 800, 600);
         stage.setTitle("Thief Remastered FM Packer");
         stage.setScene(scene);
+        stage.getIcons().add(APP_ICON);
 
         MAINSCENE = scene;
         MAINSTAGE = stage;
