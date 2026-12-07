@@ -16,227 +16,235 @@
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.RowConstraints?>
+<?import javafx.scene.layout.StackPane?>
+<?import org.controlsfx.control.MaskerPane?>
 <?import org.kordamp.ikonli.javafx.FontIcon?>
 
-<BorderPane xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.wlf.thiefeefmpacker.MainController">
-   <center>
-      <TabPane BorderPane.alignment="CENTER">
-         <tabs>
-            <Tab closable="false" text="General Setup">
-               <content>
-                  <BorderPane prefHeight="516.0" prefWidth="845.0">
-                     <top>
-                        <BorderPane BorderPane.alignment="CENTER">
+
+<StackPane xmlns="http://javafx.com/javafx/27.0.1.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.wlf.thiefeefmpacker.MainController">
+   <children>
+      <BorderPane>
+         <center>
+            <TabPane BorderPane.alignment="CENTER">
+               <tabs>
+                  <Tab closable="false" text="General Setup">
+                     <content>
+                        <BorderPane prefHeight="516.0" prefWidth="845.0">
                            <top>
-                           
-                               <Label text="Input zip or folder:" BorderPane.alignment="CENTER_LEFT">
-                                 <BorderPane.margin>
-                                    <Insets bottom="8.0" />
-                                 </BorderPane.margin>
-                              </Label>
+                              <BorderPane BorderPane.alignment="CENTER">
+                                 <top>
+                                 
+                                     <Label text="Input zip or folder:" BorderPane.alignment="CENTER_LEFT">
+                                       <BorderPane.margin>
+                                          <Insets bottom="8.0" />
+                                       </BorderPane.margin>
+                                    </Label>
+                                 </top>
+                                 <center>
+                                    <TextField fx:id="tfInput" onAction="#onInputConfirmed" onDragDropped="#onTextFieldDrop" onDragOver="#onDirectoryDragOver" BorderPane.alignment="CENTER">
+                                       <BorderPane.margin>
+                                          <Insets right="8.0" />
+                                       </BorderPane.margin>
+                                    </TextField>
+                                 </center>
+                                 <right>
+                                    <HBox spacing="8.0" BorderPane.alignment="CENTER">
+                                       <children>
+                                          <Button mnemonicParsing="false" onAction="#onLoadZip">
+                                             <graphic>
+                                                <FontIcon iconLiteral="far-file" />
+                                             </graphic>
+                                          </Button>
+                                           <Button onAction="#onReadDirectory">
+                                             <graphic>
+                                                <FontIcon iconLiteral="far-folder-open" />
+                                             </graphic>
+                                          </Button>
+                                       </children>
+                                    </HBox>
+                                 </right>
+                              </BorderPane>
                            </top>
                            <center>
-                              <TextField fx:id="tfInput" onAction="#onInputConfirmed" onDragDropped="#onTextFieldDrop" onDragOver="#onDirectoryDragOver" BorderPane.alignment="CENTER">
-                                 <BorderPane.margin>
-                                    <Insets right="8.0" />
-                                 </BorderPane.margin>
-                              </TextField>
-                           </center>
-                           <right>
-                              <HBox spacing="8.0" BorderPane.alignment="CENTER">
+                              <GridPane hgap="8.0" vgap="8.0" BorderPane.alignment="TOP_LEFT">
+                                <columnConstraints>
+                                  <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                  <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                </columnConstraints>
+                                <rowConstraints>
+                                  <RowConstraints fillHeight="false" />
+                                  <RowConstraints fillHeight="false" />
+                                  <RowConstraints vgrow="ALWAYS" />
+                                </rowConstraints>
                                  <children>
-                                    <Button mnemonicParsing="false" onAction="#onLoadZip">
-                                       <graphic>
-                                          <FontIcon iconLiteral="far-file" />
-                                       </graphic>
-                                    </Button>
-                                     <Button onAction="#onReadDirectory">
+                                    <GridPane prefHeight="0.0" prefWidth="411.0" GridPane.valignment="CENTER">
+                                       <columnConstraints>
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                       </columnConstraints>
+                                       <rowConstraints>
+                                          <RowConstraints vgrow="SOMETIMES" />
+                                          <RowConstraints vgrow="SOMETIMES" />
+                                       </rowConstraints>
+                                       <children>
+                                          <Label text="Title:" />
+                                          <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
+                                          <TextField fx:id="tfTitle" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+                                       </children>
+                                    </GridPane>
+                                    <GridPane GridPane.columnIndex="1">
+                                       <columnConstraints>
+                                          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" />
+                                          <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                       </columnConstraints>
+                                       <rowConstraints>
+                                          <RowConstraints minHeight="10.0" vgrow="SOMETIMES" />
+                                          <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
+                                       </rowConstraints>
+                                       <children>
+                                          <Label text="Author:" />
+                                          <TextField fx:id="tfAuthor" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+                                          <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
+                                       </children>
+                                    </GridPane>
+                                    <GridPane prefHeight="215.0" prefWidth="411.0" GridPane.rowIndex="2">
+                                       <columnConstraints>
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                       </columnConstraints>
+                                       <rowConstraints>
+                                          <RowConstraints fillHeight="false" />
+                                          <RowConstraints />
+                                       </rowConstraints>
+                                       <children>
+                                          <Label text="Description:" />
+                                          <ResizableTextArea fx:id="taDescription" wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+                                          <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
+                                       </children>
+                                    </GridPane>
+                                    <GridPane GridPane.columnIndex="1" GridPane.rowIndex="2">
+                                       <columnConstraints>
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                       </columnConstraints>
+                                       <rowConstraints>
+                                          <RowConstraints />
+                                          <RowConstraints vgrow="ALWAYS" />
+                                       </rowConstraints>
+                                       <children>
+                                          <Label text="Campaign Image:" />
+                                          <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
+                                          <ScalingPhotoView fx:id="pvCampaignImage" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+                                       </children>
+                                    </GridPane>
+                                    <GridPane GridPane.rowIndex="1">
+                                      <columnConstraints>
+                                        <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                        <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
+                                      </columnConstraints>
+                                      <rowConstraints>
+                                        <RowConstraints fillHeight="false" />
+                                        <RowConstraints fillHeight="false" />
+                                      </rowConstraints>
+                                       <children>
+                                          <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
+                                          <TextField fx:id="tfVersion" GridPane.columnSpan="2" GridPane.rowIndex="1" />
+                                          <Label text="Version:" />
+                                       </children>
+                                    </GridPane>
+                                 </children>
+                                 <BorderPane.margin>
+                                    <Insets top="8.0" />
+                                 </BorderPane.margin>
+                              </GridPane>
+                           </center>
+                           <bottom>
+                              <BorderPane BorderPane.alignment="CENTER">
+                                 <top>
+                                    <Label text="Output target:" BorderPane.alignment="CENTER_LEFT">
+                                       <BorderPane.margin>
+                                          <Insets bottom="8.0" />
+                                       </BorderPane.margin>
+                                    </Label>
+                                 </top>
+                                 <center>
+                                    <TextField fx:id="tfOutput" onDragDropped="#onTextFieldDrop" onDragOver="#onDirectoryDragOver" BorderPane.alignment="CENTER">
+                                       <BorderPane.margin>
+                                          <Insets right="8.0" />
+                                       </BorderPane.margin>
+                                    </TextField>
+                                 </center>
+                                 <right>
+                                    <Button onAction="#onChooseOutputPath" BorderPane.alignment="CENTER">
                                        <graphic>
                                           <FontIcon iconLiteral="far-folder-open" />
                                        </graphic>
                                     </Button>
-                                 </children>
-                              </HBox>
-                           </right>
-                        </BorderPane>
-                     </top>
-                     <center>
-                        <GridPane hgap="8.0" vgap="8.0" BorderPane.alignment="TOP_LEFT">
-                          <columnConstraints>
-                            <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                            <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                          </columnConstraints>
-                          <rowConstraints>
-                            <RowConstraints fillHeight="false" />
-                            <RowConstraints fillHeight="false" />
-                            <RowConstraints vgrow="ALWAYS" />
-                          </rowConstraints>
-                           <children>
-                              <GridPane prefHeight="0.0" prefWidth="411.0" GridPane.valignment="CENTER">
-                                 <columnConstraints>
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                 </columnConstraints>
-                                 <rowConstraints>
-                                    <RowConstraints vgrow="SOMETIMES" />
-                                    <RowConstraints vgrow="SOMETIMES" />
-                                 </rowConstraints>
-                                 <children>
-                                    <Label text="Title:" />
-                                    <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
-                                    <TextField fx:id="tfTitle" GridPane.columnSpan="2" GridPane.rowIndex="1" />
-                                 </children>
-                              </GridPane>
-                              <GridPane GridPane.columnIndex="1">
-                                 <columnConstraints>
-                                    <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" />
-                                    <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                 </columnConstraints>
-                                 <rowConstraints>
-                                    <RowConstraints minHeight="10.0" vgrow="SOMETIMES" />
-                                    <RowConstraints minHeight="10.0" prefHeight="30.0" vgrow="SOMETIMES" />
-                                 </rowConstraints>
-                                 <children>
-                                    <Label text="Author:" />
-                                    <TextField fx:id="tfAuthor" GridPane.columnSpan="2" GridPane.rowIndex="1" />
-                                    <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
-                                 </children>
-                              </GridPane>
-                              <GridPane prefHeight="215.0" prefWidth="411.0" GridPane.rowIndex="2">
-                                 <columnConstraints>
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                 </columnConstraints>
-                                 <rowConstraints>
-                                    <RowConstraints fillHeight="false" />
-                                    <RowConstraints />
-                                 </rowConstraints>
-                                 <children>
-                                    <Label text="Description:" />
-                                    <ResizableTextArea fx:id="taDescription" wrapText="true" GridPane.columnSpan="2" GridPane.rowIndex="1" />
-                                    <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
-                                 </children>
-                              </GridPane>
-                              <GridPane GridPane.columnIndex="1" GridPane.rowIndex="2">
-                                 <columnConstraints>
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                 </columnConstraints>
-                                 <rowConstraints>
-                                    <RowConstraints />
-                                    <RowConstraints vgrow="ALWAYS" />
-                                 </rowConstraints>
-                                 <children>
-                                    <Label text="Campaign Image:" />
-                                    <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
-                                    <ScalingPhotoView fx:id="pvCampaignImage" GridPane.columnSpan="2" GridPane.rowIndex="1" />
-                                 </children>
-                              </GridPane>
-                              <GridPane GridPane.rowIndex="1">
-                                <columnConstraints>
-                                  <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                  <ColumnConstraints hgrow="SOMETIMES" minWidth="10.0" prefWidth="100.0" />
-                                </columnConstraints>
-                                <rowConstraints>
-                                  <RowConstraints fillHeight="false" />
-                                  <RowConstraints fillHeight="false" />
-                                </rowConstraints>
-                                 <children>
-                                    <FontIcon iconColor="#009427" iconLiteral="fas-check-circle" iconSize="16" tabSize="0" GridPane.columnIndex="1" GridPane.halignment="RIGHT" />
-                                    <TextField fx:id="tfVersion" GridPane.columnSpan="2" GridPane.rowIndex="1" />
-                                    <Label text="Version:" />
-                                 </children>
-                              </GridPane>
-                           </children>
-                           <BorderPane.margin>
-                              <Insets top="8.0" />
-                           </BorderPane.margin>
-                        </GridPane>
-                     </center>
-                     <bottom>
-                        <BorderPane BorderPane.alignment="CENTER">
-                           <top>
-                              <Label text="Output target:" BorderPane.alignment="CENTER_LEFT">
+                                 </right>
                                  <BorderPane.margin>
-                                    <Insets bottom="8.0" />
+                                    <Insets top="8.0" />
                                  </BorderPane.margin>
-                              </Label>
-                           </top>
-                           <center>
-                              <TextField fx:id="tfOutput" onDragDropped="#onTextFieldDrop" onDragOver="#onDirectoryDragOver" BorderPane.alignment="CENTER">
-                                 <BorderPane.margin>
-                                    <Insets right="8.0" />
-                                 </BorderPane.margin>
-                              </TextField>
-                           </center>
-                           <right>
-                              <Button BorderPane.alignment="CENTER">
-                                 <graphic>
-                                    <FontIcon iconLiteral="far-folder-open" />
-                                 </graphic>
-                              </Button>
-                           </right>
-                           <BorderPane.margin>
-                              <Insets top="8.0" />
-                           </BorderPane.margin>
-                        </BorderPane>
-                     </bottom>
-                     <padding>
-                        <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
-                     </padding>
-                  </BorderPane>
-               </content>
-            </Tab>
-            <Tab closable="false" text="Game Files">
-              <content>
-                  <BorderPane>
-                     <padding>
-                        <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
-                     </padding>
-                     <center>
-                        <SplitPane dividerPositions="0.5" orientation="VERTICAL" BorderPane.alignment="CENTER">
-                          <items>
-                              <GridPane hgap="8.0" vgap="8.0">
-                                <columnConstraints>
-                                  <ColumnConstraints hgrow="SOMETIMES" />
-                                  <ColumnConstraints hgrow="SOMETIMES" />
-                                    <ColumnConstraints hgrow="SOMETIMES" />
-                                </columnConstraints>
-                                <rowConstraints>
-                                  <RowConstraints fillHeight="false" vgrow="NEVER" />
-                                  <RowConstraints vgrow="SOMETIMES" />
-                                </rowConstraints>
-                                 <children>
-                                    <Label text="Mission Files" />
-                                    <Label text="String Files" GridPane.columnIndex="1" />
-                                    <Label text="Other Files" GridPane.columnIndex="2" />
-                                    <ListView fx:id="lvMissions" items="${controller.missionFiles}" prefHeight="200.0" prefWidth="200.0" GridPane.rowIndex="1" />
-                                    <ListView fx:id="lvStrings" items="${controller.stringFiles}" prefHeight="200.0" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
-                                    <TreeView fx:id="tvOtherFiles" prefHeight="200.0" prefWidth="200.0" showRoot="false" GridPane.columnIndex="2" GridPane.rowIndex="1" />
-                                 </children>
-                              </GridPane>
-                              <BorderPane>
-                                 <center>
-                                    <ResizableTextArea fx:id="taFileContent" promptText="(file contents)" wrapText="true" />
-                                 </center>
-                                 <top>
-                                    <Label text="File Content:" BorderPane.alignment="CENTER_LEFT" />
-                                 </top>
                               </BorderPane>
-                          </items>
-                        </SplitPane>
-                     </center>
-                  </BorderPane>
-              </content>
-            </Tab>
-         </tabs>
-      </TabPane>
-   </center>
-   <bottom>
-      <Button mnemonicParsing="false" onAction="#onPack" text="Pack" BorderPane.alignment="CENTER_RIGHT">
-         <BorderPane.margin>
-            <Insets bottom="8.0" left="8.0" right="8.0" />
-         </BorderPane.margin>
-      </Button>
-   </bottom>
-</BorderPane>
+                           </bottom>
+                           <padding>
+                              <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+                           </padding>
+                        </BorderPane>
+                     </content>
+                  </Tab>
+                  <Tab closable="false" text="Game Files">
+                    <content>
+                        <BorderPane>
+                           <padding>
+                              <Insets bottom="8.0" left="8.0" right="8.0" top="8.0" />
+                           </padding>
+                           <center>
+                              <SplitPane dividerPositions="0.5" orientation="VERTICAL" BorderPane.alignment="CENTER">
+                                <items>
+                                    <GridPane hgap="8.0" vgap="8.0">
+                                      <columnConstraints>
+                                        <ColumnConstraints hgrow="SOMETIMES" />
+                                        <ColumnConstraints hgrow="SOMETIMES" />
+                                          <ColumnConstraints hgrow="SOMETIMES" />
+                                      </columnConstraints>
+                                      <rowConstraints>
+                                        <RowConstraints fillHeight="false" vgrow="NEVER" />
+                                        <RowConstraints vgrow="SOMETIMES" />
+                                      </rowConstraints>
+                                       <children>
+                                          <Label text="Mission Files" />
+                                          <Label text="String Files" GridPane.columnIndex="1" />
+                                          <Label text="Other Files" GridPane.columnIndex="2" />
+                                          <ListView fx:id="lvMissions" items="${controller.missionFiles}" prefHeight="200.0" prefWidth="200.0" GridPane.rowIndex="1" />
+                                          <ListView fx:id="lvStrings" items="${controller.stringFiles}" prefHeight="200.0" prefWidth="200.0" GridPane.columnIndex="1" GridPane.rowIndex="1" />
+                                          <TreeView fx:id="tvOtherFiles" prefHeight="200.0" prefWidth="200.0" showRoot="false" GridPane.columnIndex="2" GridPane.rowIndex="1" />
+                                       </children>
+                                    </GridPane>
+                                    <BorderPane>
+                                       <center>
+                                          <ResizableTextArea fx:id="taFileContent" promptText="(file contents)" wrapText="true" />
+                                       </center>
+                                       <top>
+                                          <Label text="File Content:" BorderPane.alignment="CENTER_LEFT" />
+                                       </top>
+                                    </BorderPane>
+                                </items>
+                              </SplitPane>
+                           </center>
+                        </BorderPane>
+                    </content>
+                  </Tab>
+               </tabs>
+            </TabPane>
+         </center>
+         <bottom>
+            <Button mnemonicParsing="false" onAction="#onPack" text="Pack" BorderPane.alignment="CENTER_RIGHT">
+               <BorderPane.margin>
+                  <Insets bottom="8.0" left="8.0" right="8.0" />
+               </BorderPane.margin>
+            </Button>
+         </bottom>
+      </BorderPane>
+      <MaskerPane fx:id="loadingPane" visible="false" />
+   </children>
+</StackPane>

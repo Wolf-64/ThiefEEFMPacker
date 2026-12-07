@@ -3,16 +3,19 @@ package com.wlf.thiefeefmpacker;
 import com.wlf.thiefeefmpacker.controls.ScalingPhotoView;
 import com.wlf.thiefeefmpacker.utils.FilebrowserUtils;
 import com.wlf.thiefeefmpacker.utils.IOUtils;
+import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.stage.FileChooser;
 import lombok.Getter;
 import org.apache.commons.io.FileUtils;
+import org.controlsfx.control.MaskerPane;
 
 import javax.imageio.ImageIO;
 import java.awt.image.BufferedImage;
@@ -46,6 +49,9 @@ public class MainController extends BaseController {
     @FXML
     private ScalingPhotoView pvCampaignImage;
 
+    @FXML
+    private MaskerPane loadingPane;
+
     private final ObjectProperty<CampaignInfo> currentFM = new SimpleObjectProperty<>(new CampaignInfo());
 
     private Image campaignImage;
@@ -76,13 +82,6 @@ public class MainController extends BaseController {
         pvCampaignImage.photoProperty().addListener(((observable, oldValue, newValue) -> {
             if (newValue != null) {
                 campaignImage = newValue;
-                try {
-                    BufferedImage bufferedImage = ImageIO.read(pvCampaignImage.getPhotoFile());
-                    ImageIO.write(bufferedImage, "png", Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME).toFile());
-                    //Files.copy(pvCampaignImage.getPhotoFile().toPath(), Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME), StandardCopyOption.REPLACE_EXISTING);
-                } catch (IOException e) {
-                    App.showErrorMessage(e);
-                }
             }
         }));
     }
@@ -94,6 +93,8 @@ public class MainController extends BaseController {
         fileNodes.clear();
         currentFM.get().clear();
         taFileContent.clear();
+        campaignImage = null;
+        pvCampaignImage.setPhoto(null);
 
         try {
             FileUtils.deleteDirectory(new File("tmp"));
@@ -121,49 +122,77 @@ public class MainController extends BaseController {
     @FXML
     private void onInputConfirmed() {
         clearAll();
+        loadingPane.setVisible(true);
 
-        Path inputPath = Path.of(tfInput.getText());
-        tfOutput.setText(inputPath.toString().replace(".zip", "") + ".kpf");
-        if (inputPath.toString().toLowerCase().endsWith(".zip")) {
-            try {
-                if (IOUtils.verifyFMZip(inputPath)) {
-                    workingDir = Path.of(new File("tmp").getAbsolutePath(), inputPath.getFileName().toString().replace(".zip", ""));
-                    IOUtils.unzipFile(inputPath, workingDir);
-                    inputPath = workingDir;
+        Task<Void> loadingTask = new Task<>() {
+            @Override
+            protected Void call() throws Exception {
+                Path inputPath = Path.of(tfInput.getText());
+                if (inputPath.toString().toLowerCase().endsWith(".zip")) {
+                    if (IOUtils.verifyFMZip(inputPath)) {
+                        workingDir = Path.of(new File("tmp").getAbsolutePath(), inputPath.getFileName().toString().replace(".zip", ""));
+                        IOUtils.unzipFile(inputPath, workingDir);
+                        inputPath = workingDir;
+                        buildFileTree(inputPath);
+                        readMetaData(inputPath);
+                        listStringFiles();
+                        listMissionFiles();
+                    } else {
+                        throw new IOException("Archive does not contain valid mission files.");
+                    }
                 } else {
-                    App.showErrorMessage(new IOException("Archive does not contain valid mission files."));
-                    tfInput.clear();
+                    workingDir = inputPath;
                 }
-            } catch (IOException e) {
-                App.showErrorMessage(e);
-            }
-        } else {
-            workingDir = inputPath;
-        }
 
-        buildFileTree(inputPath);
-        readMetaData(inputPath);
-        listStringFiles();
-        listMissionFiles();
+                return null;
+            }
+        };
+        loadingTask.setOnFailed((wse) -> {
+            App.showErrorMessage(wse.getSource().getException());
+            tfInput.clear();
+            loadingPane.setVisible(false);
+        });
+        loadingTask.setOnSucceeded((wse) -> {
+            loadingPane.setVisible(false);
+            if (tfOutput.getText().isEmpty()) {
+                tfOutput.setText(workingDir.toString().replace(".zip", "") + ".kpf");
+            } else if (!tfOutput.getText().endsWith(".kpf")) {
+                tfOutput.setText(Path.of(tfOutput.getText(), currentFM.get().getTitle() +  ".kpf").toString());
+            } else {
+                tfOutput.setText(Path.of(Path.of(tfOutput.getText()).getParent().toString(), currentFM.get().getTitle() +  ".kpf").toString());
+            }
+        });
+        new Thread(loadingTask).start();
     }
 
     @FXML
     private void onChooseOutputPath() {
         browseForDirectory(tfOutput);
+        if(currentFM.get().getTitle() != null && !tfOutput.getText().endsWith(".kpf")) {
+            tfOutput.setText(Path.of(tfOutput.getText(), currentFM.get().getTitle() +  ".kpf").toString());
+        }
     }
 
     @FXML
     private void onPack() {
+        if (workingDir == null || missionFiles.isEmpty() || currentFM.get().getTitle() == null || currentFM.get().getTitle().isEmpty()) {
+            App.showErrorMessage(new Exception("No valid FM to export."));
+            return;
+        }
         if (!tfOutput.getText().endsWith(".kpf")) {
             App.showErrorMessage(new Exception("Target file name must end with '.kpf'"));
+            return;
         }
 
         Path outputDir = Path.of(tfOutput.getText());
         Path metaJson = Path.of(workingDir.toString(), CampaignInfo.FILENAME);
+        Path metaImage = Path.of(workingDir.toString(), CampaignInfo.IMAGE_FILENAME);
         try {
             currentFM.get().writeFile(metaJson);
+            BufferedImage bufferedImage = ImageIO.read(pvCampaignImage.getPhotoFile());
+            ImageIO.write(bufferedImage, "png", metaImage.toFile());
             IOUtils.zipFiles(outputDir, Arrays.stream(workingDir.toFile().listFiles()).map(File::toPath).toList());
-        } catch (IOException e) {
+        } catch (IllegalArgumentException | IOException e) {
             App.showErrorMessage(e);
         }
     }
@@ -172,13 +201,13 @@ public class MainController extends BaseController {
         if (Files.isDirectory(inputPath)) {
             TreeItem<FileModel> root = new TreeItem<>(new FileModel(inputPath.toFile()));
             fileNodes.put(inputPath, root);
-            tvOtherFiles.setRoot(root);
+            Platform.runLater(() -> tvOtherFiles.setRoot(root));
 
             try (Stream<Path> stream = Files.walk(inputPath)) {
                 stream.filter(p -> !p.equals(inputPath)).forEach(p -> {
                     TreeItem<FileModel> item = new TreeItem<>(new FileModel(p.toFile()));
                     fileNodes.put(p, item);
-                    fileNodes.get(p.getParent()).getChildren().add(item);
+                    Platform.runLater(() -> fileNodes.get(p.getParent()).getChildren().add(item));
                 });
             } catch (IOException e) {
                 App.showErrorMessage(e);
@@ -230,7 +259,7 @@ public class MainController extends BaseController {
             try {
                 try (InputStream imageStream = new FileInputStream(campaignImagePath.toString())) {
                     campaignImage = new Image(imageStream);
-                    pvCampaignImage.setPhoto(campaignImage);
+                    Platform.runLater(() -> pvCampaignImage.setPhoto(campaignImage));
                 }
             } catch (IOException e) {
                 App.showErrorMessage(e);
@@ -279,7 +308,7 @@ public class MainController extends BaseController {
                 .toList();
         foundMissionFiles.stream()
                 .map(path -> new FileModel(path.toFile()))
-                .forEach(missionFiles::add);
+                .forEach(mis -> Platform.runLater(() -> missionFiles.add(mis)));
     }
 
     private void listStringFiles() {
@@ -308,7 +337,7 @@ public class MainController extends BaseController {
             File[] missions = workingDir.toFile().listFiles(pathname -> pathname.getName().toLowerCase().endsWith(".mis"));
             if (missions != null) {
                 int index = 20;
-                for(int i = 0; i < missions.length; i++) {
+                for (int i = 0; i < missions.length; i++) {
                     try {
                         var missionFile = missions[i];
                         Files.move(missionFile.toPath(), Path.of(missionFile.getParent(), "miss" + index + ".mis"));
@@ -317,7 +346,7 @@ public class MainController extends BaseController {
                         } else {
                             titlesLines.add(titlePrefix + index + ": \"" + currentFM.get().getTitle() + " (" + i + ")\"");
                         }
-                        if (i == missions.length -1) {
+                        if (i == missions.length - 1) {
                             missflagLines.add(missPrefix + index + ": \"no_briefing, no_loadout, end\"");
                         } else {
                             missflagLines.add(missPrefix + index + ": \"no_briefing, no_loadout\"");
@@ -334,13 +363,17 @@ public class MainController extends BaseController {
                 Files.writeString(titles, String.join(System.lineSeparator(), titlesLines));
 
                 // clear already listed files and do it over
-                fileNodes.clear();
-                missionFiles.clear();
-                stringFiles.clear();
+                Platform.runLater(() -> {
+                    fileNodes.clear();
+                    missionFiles.clear();
+                    stringFiles.clear();
+                });
                 buildFileTree(workingDir);
 
-                stringFiles.add(new FileModel(missflag.toFile()));
-                stringFiles.add(new FileModel(titles.toFile()));
+                Platform.runLater(() -> {
+                    stringFiles.add(new FileModel(missflag.toFile()));
+                    stringFiles.add(new FileModel(titles.toFile()));
+                });
             } catch (IOException e) {
                 App.showErrorMessage(e);
             }

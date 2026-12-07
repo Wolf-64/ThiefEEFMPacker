@@ -52,10 +52,10 @@ public class CampaignInfo {
     }
 
     public void clear() {
-        this.title.set("");
-        this.version.set("");
-        this.author.set("");
-        this.modHD.set("");
+        this.title.set(null);
+        this.version.set(null);
+        this.author.set(null);
+        this.modHD.set(null);
         this.getDescription().clear();
         this.getRequirements().clear();
     }

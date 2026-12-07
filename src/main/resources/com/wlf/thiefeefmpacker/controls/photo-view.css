@@ -7,10 +7,6 @@
     -fx-spacing: 20px;
 }
 
-.photo-view > .box > .image-box {
-    -fx-background-image: url("transparency.png");
-}
-
 .photo-view:empty > .box > .image-box {
     -fx-background-image: null;
     -fx-background-color: white;

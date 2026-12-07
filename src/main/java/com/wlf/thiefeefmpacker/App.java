@@ -1,5 +1,10 @@
 package com.wlf.thiefeefmpacker;
 
+import atlantafx.base.theme.Dracula;
+import atlantafx.base.theme.ThemeManager;
+import atlantafx.base.theme.ThemeOption;
+import com.dlsc.gemsfx.util.ControlsFXAtlantaFX;
+import com.dlsc.gemsfx.util.GemsFXAtlantaFX;
 import com.wlf.thiefeefmpacker.utils.Utils;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
@@ -20,6 +25,9 @@ public class App extends Application {
     private static Scene MAINSCENE;
     public static Image APP_ICON = Utils.getImageResource("icon.png");
 
+    private static final ThemeOption.Key<Boolean> THEME_INTEGRATIONS =
+            new ThemeOption.Key<>("app.theme.integrations", Boolean.class);
+
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader fxmlLoader = new FXMLLoader(App.class.getResource("mainView.fxml"));
@@ -30,6 +38,11 @@ public class App extends Application {
 
         MAINSCENE = scene;
         MAINSTAGE = stage;
+
+        //ThemeManager.instance().setOption(THEME_INTEGRATIONS, Boolean.TRUE);
+        ThemeManager.instance().setTheme(new Dracula());
+        ControlsFXAtlantaFX.applyTo(scene);
+        GemsFXAtlantaFX.applyTo(scene);
 
         stage.show();
     }
